@@ -1,0 +1,42 @@
+{
+  "name": "dsh-cookie-guard",
+  "version": "1.2.0",
+  "type": "module",
+  "main": "index.js",
+  "description": "客户端优化：清理旧端口 dsh-auth Cookie，避免请求头过大导致启动失败；支持标签页与侧栏入口开关。",
+  "license": "MIT",
+  "keywords": [
+    "deepseek",
+    "harness",
+    "dsh",
+    "dsh-plugin",
+    "cookie",
+    "cookie-guard",
+    "headers"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "engines": {
+    "dsh": ">=0.2.0-rc.1"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ]
+}
