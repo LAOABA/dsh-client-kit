@@ -62,6 +62,9 @@
     "icon.svg",
     "README.md",
     "README_en.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
     "LICENSE"
   ],
   "scripts": {
