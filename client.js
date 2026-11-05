@@ -1,16 +1,16 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-cookie-guard',
+  id: 'dsh-client-kit',
   factory(require) {
     const React = require('react')
     const h = React.createElement
 
-    const BASE = '/dsh-cookie-guard'
-    const POST_HEADERS = { 'x-dsh-cookie-guard': '1' }
+    const BASE = '/dsh-client-kit'
+    const POST_HEADERS = { 'x-dsh-client-kit': '1' }
 
     /** `plugins.bundle.config` 按 bundle 的 package 名索引。 */
-    const PACKAGE_NAME = 'dsh-cookie-guard'
+    const PACKAGE_NAME = 'dsh-client-kit'
     /** `main` 面板 key 与 `sidebar.panellist` id 必须是同一个值。 */
-    const PANEL_ID = 'dsh-cookie-guard'
+    const PANEL_ID = 'dsh-client-kit'
 
     const DEFAULTS = { autoClean: true, pluginsTab: true, sidebarEntry: false }
 
@@ -442,8 +442,8 @@ window.__ModuleLoader__.load({
 
         open
           ? h('div', { style: { display: 'grid', gap: 10 } },
-              row('pluginsTab', '标签页入口', '在插件页「已安装」旁显示「客户端优化」标签页。'),
-              row('sidebarEntry', '侧栏入口', '在侧栏「插件」下方显示客户端优化。设置里的入口不变。'),
+              row('pluginsTab', '标签页入口', '在插件页「已安装」旁显示「客户端工具箱」标签页。'),
+              row('sidebarEntry', '侧栏入口', '在侧栏「插件」下方显示客户端工具箱。设置里的入口不变。'),
               h('p', { style: { ...DESC_STYLE, fontSize: 12, margin: 0 } },
                 '两个入口至少保留一个；关闭标签页前请先打开侧栏入口。'))
           : null)
@@ -457,8 +457,12 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = React.useState(null)
       const alive = React.useRef(true)
 
-      React.useEffect(() => () => {
-        alive.current = false
+      React.useEffect(() => {
+        // StrictMode 会先执行一次清理再重新挂载，这里必须重新置为 true。
+        alive.current = true
+        return () => {
+          alive.current = false
+        }
       }, [])
 
       const load = React.useCallback(async (announce) => {
@@ -616,11 +620,11 @@ window.__ModuleLoader__.load({
         ? { ...CARD_STYLE, maxWidth: '100%', padding: '16px 18px' }
         : CARD_STYLE
 
-      return h('section', { style: cardStyle, 'aria-label': '客户端优化' },
+      return h('section', { style: cardStyle, 'aria-label': '客户端工具箱' },
         props.showHeader === false
           ? null
           : h('div', { style: { display: 'grid', gap: 7 } },
-              h('h2', { style: TITLE_STYLE }, '客户端优化'),
+              h('h2', { style: TITLE_STYLE }, '客户端工具箱'),
               h('p', { style: DESC_STYLE },
                 'DSH 每次以随机本地端口启动都会写入一个新的 dsh-auth Cookie。旧端口 Cookie 长期累积会让请求头超过上限，导致启动时提示 Web authentication failed。')),
 
@@ -735,7 +739,7 @@ window.__ModuleLoader__.load({
                 name: 'plugins.tab',
                 id: PANEL_ID,
                 order: 20,
-                label: '客户端优化',
+                label: '客户端工具箱',
               }, () => h(PanelView, { api }))
               tabDispose = typeof off === 'function' ? off : () => {}
             }
@@ -781,7 +785,7 @@ window.__ModuleLoader__.load({
             const off = ctx.slots.register({
               name: 'main',
               key: PANEL_ID,
-              label: '客户端优化',
+              label: '客户端工具箱',
             }, () => h('div', { style: { padding: '4px 2px 24px' } }, h(PanelView, { api, compact: true })))
             panelDispose = typeof off === 'function' ? off : () => {}
           }
@@ -790,7 +794,7 @@ window.__ModuleLoader__.load({
               name: 'sidebar.panellist',
               id: PANEL_ID,
               order: 5,
-              label: '客户端优化',
+              label: '客户端工具箱',
             }, (owner = {}) => h(CookieIcon, {
               size: owner.size || 16,
               active: owner.active === true,
@@ -828,7 +832,7 @@ window.__ModuleLoader__.load({
             stop()
           }
           unregisterSidebar()
-        }, 'dsh-cookie-guard: entries')
+        }, 'dsh-client-kit: entries')
 
         void api.refresh().catch(() => {})
       },

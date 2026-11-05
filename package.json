@@ -1,20 +1,22 @@
 {
-  "name": "dsh-cookie-guard",
-  "version": "1.2.0",
+  "name": "dsh-client-kit",
+  "version": "2.0.0",
   "type": "module",
   "main": "index.js",
-  "displayName": "客户端优化",
+  "displayName": "客户端工具箱",
   "icon": "icon.svg",
-  "description": "清理旧端口 dsh-auth Cookie，避免请求头过大导致启动失败；支持标签页与侧栏入口开关。",
+  "description": "DSH 桌面端客户端工具箱：清理旧端口 dsh-auth Cookie、提高请求头上限、热重载与重启、标签页和侧栏入口设置，并持续补充桌面端缺失的基础功能。",
   "license": "MIT",
   "keywords": [
     "deepseek",
     "harness",
     "dsh",
     "dsh-plugin",
+    "client",
+    "toolkit",
     "cookie",
-    "cookie-guard",
-    "headers"
+    "headers",
+    "ux"
   ],
   "exports": {
     ".": "./index.js",

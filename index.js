@@ -1,6 +1,7 @@
 /**
- * dsh-cookie-guard
+ * dsh-client-kit
  *
+ * DSH 桌面端客户端工具箱。当前核心能力是 Cookie 维护：
  * 桌面端每次启动都会监听一个新的随机端口，并写入一个按
  * `127.0.0.1:<端口>` 命名的 `dsh-auth-*` Cookie。旧端口的 Cookie
  * 不会被删除；累计到一定数量后，浏览器发出的 Cookie 请求头会超过
@@ -18,14 +19,14 @@
  * 任何异常都只写日志，不影响启动。
  */
 
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import http from 'node:http'
 
-export const name = 'cookie-guard'
+export const name = 'client-kit'
 export const inject = ['webServer']
 
 const COOKIE_PREFIX = 'dsh-auth-'
@@ -33,12 +34,21 @@ const MAX_HEADER_SIZE = 1024 * 1024
 const MAX_EXPIRY_PER_RESPONSE = 200
 const MAX_LOGGED_NAMES = 3
 
+function dshHome() {
+  return process.env.DSH_HOME || join(homedir(), '.dsh')
+}
+
 function logPath() {
-  return join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'logs', 'cookie-guard.log')
+  return join(dshHome(), 'logs', 'client-kit.log')
 }
 
 function settingsPath() {
-  return join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'cookie-guard', 'settings.json')
+  return join(dshHome(), 'client-kit', 'settings.json')
+}
+
+/** 1.x 版本使用 cookie-guard 目录；首次启动时把旧设置迁移过来。 */
+function legacySettingsPath() {
+  return join(dshHome(), 'cookie-guard', 'settings.json')
 }
 
 const ENTRY_KEYS = ['pluginsTab', 'sidebarEntry']
@@ -55,8 +65,20 @@ function normalizeSettings(raw) {
   return { autoClean, pluginsTab, sidebarEntry }
 }
 
+/** 旧目录存在而新目录还没有设置时，复制一份规范化后的设置。 */
+function migrateLegacySettings() {
+  try {
+    if (existsSync(settingsPath()) || !existsSync(legacySettingsPath())) return
+    const legacy = JSON.parse(readFileSync(legacySettingsPath(), 'utf8'))
+    if (saveSettings(normalizeSettings(legacy))) log('settings migrated from cookie-guard')
+  } catch (error) {
+    log(`settings migration failed: ${error && error.message}`)
+  }
+}
+
 /** 文件缺失或损坏时按默认值处理。 */
 function loadSettings() {
+  migrateLegacySettings()
   try {
     return normalizeSettings(JSON.parse(readFileSync(settingsPath(), 'utf8')))
   } catch {
@@ -65,12 +87,20 @@ function loadSettings() {
 }
 
 function saveSettings(settings) {
+  const file = settingsPath()
+  // 先写同目录临时文件再原子替换，避免进程在写一半时退出留下损坏的 JSON。
+  const temp = `${file}.${process.pid}.tmp`
   try {
-    const file = settingsPath()
     mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(file, `${JSON.stringify(settings, null, 2)}\n`, 'utf8')
+    writeFileSync(temp, `${JSON.stringify(settings, null, 2)}\n`, 'utf8')
+    renameSync(temp, file)
     return true
   } catch (error) {
+    try {
+      unlinkSync(temp)
+    } catch {
+      // 临时文件可能尚未创建，忽略清理失败
+    }
     log(`saving settings failed: ${error && error.message}`)
     return false
   }
@@ -87,7 +117,53 @@ function log(message) {
 
 function asList(value) {
   if (value === undefined || value === null) return []
-  return Array.isArray(value) ? value : [value]
+  return Array.isArray(value) ? value.flatMap(asList) : [value]
+}
+
+/** 从 writeHead 的 headers 参数里取出所有 Set-Cookie 值（对象或扁平数组）。 */
+function setCookieValues(headers) {
+  if (headers === undefined || headers === null || typeof headers !== 'object') return []
+  const values = []
+  if (Array.isArray(headers)) {
+    // Node 的数组形式是 [key, value, key, value]，不是二元组列表。
+    for (let index = 0; index + 1 < headers.length; index += 2) {
+      if (String(headers[index]).toLowerCase() !== 'set-cookie') continue
+      values.push(...asList(headers[index + 1]))
+    }
+    return values
+  }
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() === 'set-cookie') values.push(...asList(value))
+  }
+  return values
+}
+
+/**
+ * 保持调用方原来的 headers 形式，把过期 Cookie 追加进去。
+ *
+ * writeHead 的 headers 参数可能没有 set-cookie，而响应对象上已经通过
+ * `res.setHeader('set-cookie', ...)` 设置了认证 Cookie（某些包装层会这样
+ * 做）。此时必须把已有的 set-cookie 一起写回，否则只用过期 Cookie 覆盖，
+ * 会把欢迎页 303 的认证 Cookie 弄丢，启动时报
+ * “desktop welcome: Web authentication failed”。
+ */
+function appendSetCookies(headers, values, stored) {
+  const incoming = setCookieValues(headers)
+  const base = incoming.length > 0 ? incoming : asList(stored)
+  const merged = [...base, ...values]
+  if (Array.isArray(headers)) {
+    // 扁平数组里再追加一对，最后一次 setHeader 会用完整列表覆盖旧值。
+    return [...headers, 'set-cookie', merged]
+  }
+  if (headers !== null && typeof headers === 'object') {
+    const result = {}
+    for (const [key, value] of Object.entries(headers)) {
+      if (key.toLowerCase() !== 'set-cookie') result[key] = value
+    }
+    result['set-cookie'] = merged
+    return result
+  }
+  return { 'set-cookie': merged }
 }
 
 /** 从 Set-Cookie 头里取出正在写入的 dsh-auth-* 名字。 */
@@ -108,24 +184,25 @@ function staleNames(req, minted) {
   const raw = req && req.headers ? req.headers.cookie : undefined
   if (typeof raw !== 'string' || !raw.includes(COOKIE_PREFIX)) return []
 
+  const current = authCookieName(requestAuthority(req))
   const names = new Set()
   for (const segment of raw.split(';')) {
     const at = segment.indexOf('=')
     const name = (at === -1 ? segment : segment.slice(0, at)).trim()
-    if (!name.startsWith(COOKIE_PREFIX) || minted.has(name)) continue
+    if (!name.startsWith(COOKIE_PREFIX) || name === current || minted.has(name)) continue
     names.add(name)
     if (names.size >= MAX_EXPIRY_PER_RESPONSE) break
   }
   return [...names]
 }
 
-function expiryCookie(name) {
-  return `${name}=; Max-Age=0; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Strict`
+function expiryCookie(name, secure = false) {
+  return `${name}=; Max-Age=0; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Strict${secure ? '; Secure' : ''}`
 }
 
-const ROUTE_PREFIX = '/dsh-cookie-guard'
-const REQUEST_HEADER = 'x-dsh-cookie-guard'
-const SELF_ENTRY_ID = 'dsh-cookie-guard'
+const ROUTE_PREFIX = '/dsh-client-kit'
+const REQUEST_HEADER = 'x-dsh-client-kit'
+const SELF_ENTRY_ID = 'dsh-client-kit'
 
 /**
  * HMR 会换掉本插件的模块：旧模块作用域里的 writeHead 包装仍然挂在
@@ -133,11 +210,11 @@ const SELF_ENTRY_ID = 'dsh-cookie-guard'
  * 必须放在 globalThis 上，让新旧两份模块共用同一份状态，避免重复包装
  * 或开关失效。
  */
-const RUNTIME_KEY = Symbol.for('dsh-cookie-guard.runtime')
+const RUNTIME_KEY = Symbol.for('dsh-client-kit.runtime')
 function runtime() {
   let value = globalThis[RUNTIME_KEY]
   if (value === undefined || value === null || typeof value !== 'object') {
-    value = { settings: normalizeSettings(null), guardInstalled: false }
+    value = { settings: normalizeSettings(null), guard: null }
     globalThis[RUNTIME_KEY] = value
   }
   return value
@@ -192,12 +269,17 @@ function cookieState(req) {
 }
 
 function isLoopbackHostname(hostname) {
-  if (hostname === 'localhost' || hostname === '[::1]' || hostname === '::1') return true
-  return /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)
+  const value = hostname.toLowerCase()
+  if (value === 'localhost' || value === '[::1]' || value === '::1') return true
+  return /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value)
 }
 
-function isIpLiteralHostname(hostname) {
-  return /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname) || hostname.includes(':')
+/** Windows 上 127.0.0.1 常以 IPv4-mapped IPv6（::ffff:127.0.0.1）出现。 */
+function isLoopbackAddress(address) {
+  if (typeof address !== 'string' || address.length === 0) return false
+  const value = address.toLowerCase()
+  if (value === '::1' || value === '0:0:0:0:0:0:0:1') return true
+  return /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value.replace(/^::ffff:/, ''))
 }
 
 function isTrustedRequest(req) {
@@ -209,6 +291,11 @@ function isTrustedRequest(req) {
   } catch {
     return false
   }
+  // 插件路由绕过应用鉴权，因此只信任本机回环访问：Host 和 TCP 对端
+  // 都必须是回环地址，避免 DSH 绑定到 0.0.0.0 时被局域网直接调用。
+  if (!isLoopbackHostname(hostUrl.hostname)) return false
+  const socket = req.socket || req.connection
+  if (!socket || !isLoopbackAddress(socket.remoteAddress)) return false
   if (req.headers['sec-fetch-site'] === 'cross-site') return false
   const origin = req.headers.origin
   if (typeof origin === 'string') {
@@ -219,8 +306,7 @@ function isTrustedRequest(req) {
       return false
     }
   }
-  const hostname = hostUrl.hostname.toLowerCase()
-  return isLoopbackHostname(hostname) || isIpLiteralHostname(hostname)
+  return true
 }
 
 function sendJson(res, status, body) {
@@ -280,8 +366,10 @@ function activeEntryIds(ctx) {
     const loader = typeof ctx?.get === 'function' ? ctx.get('loader') : undefined
     if (!loader || typeof loader.entries !== 'function') return []
     const ids = []
+    // Cordis FiberState: 2 = ACTIVE。热重载只需要当前真正在运行的条目。
+    const activeState = 2
     for (const entry of loader.entries()) {
-      if (entry?.fiber?.state !== 2) continue
+      if (entry?.fiber?.state !== activeState) continue
       const id = entry?.options?.id
       if (typeof id === 'string' && id !== '' && id !== SELF_ENTRY_ID) ids.push(id)
     }
@@ -300,13 +388,14 @@ async function hotReload(ctx) {
 }
 
 function restartApp() {
+  if (process.platform !== 'win32') throw new Error('当前系统不支持自动重启，请手动重启客户端')
   // Host 进程是 Electron 的 Node 模式子进程，import('electron') 里没有 app，
   // 直接 spawn(process.execPath, process.argv.slice(1)) 也只会再起一个 Host。
   // 这里写一个独立的 VBScript：WScript 本身没有控制台窗口，因此重启过程中
   // 不会弹出黑色终端；等响应发完，杀掉整个应用进程，再用原 exe 重新启动。
   const exe = process.execPath
   const image = basename(exe)
-  const dir = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'restart-guard')
+  const dir = join(dshHome(), 'client-kit', 'restart')
   mkdirSync(dir, { recursive: true })
   const script = join(dir, `restart-${process.pid}.vbs`)
   const helperLog = join(dir, 'restart-events.log')
@@ -331,12 +420,13 @@ function restartApp() {
     'sh.Run "taskkill /IM """ & imageName & """ /F", 0, True',
     'Log "taskkill returned"',
     'WScript.Sleep 1200',
-    'sh.Run """" & exePath & """", 1, False',
+    // exePath 已经带引号，这里不要再拼接额外引号，否则包含空格的路径会被拆开。
+    'sh.Run exePath, 1, False',
     'Log "start issued"',
     '',
   ]
-  // 纯 ASCII 内容，避免 WSH 对 UTF-8 BOM 的兼容问题。
-  writeFileSync(script, lines.join('\r\n'), 'ascii')
+  // 使用 UTF-16LE + BOM：WSH 能正确识别，用户名或安装路径含中文时也不会被写成问号。
+  writeFileSync(script, `\uFEFF${lines.join('\r\n')}`, 'utf16le')
   const env = { ...process.env }
   // Host 带着 ELECTRON_RUN_AS_NODE=1 运行；继承这个变量会让重开的 exe
   // 以纯 Node 模式启动并立刻退出（没有窗口）。
@@ -348,6 +438,7 @@ function restartApp() {
     windowsHide: true,
     env,
   })
+  child.on('error', (error) => log(`restart helper failed: ${error && error.message}`))
   child.unref()
   log(`restart helper scheduled: ${script} (exe ${exe})`)
 }
@@ -494,15 +585,16 @@ function registerRoutes(webServer, ctx) {
     const names = authCookieNames(req)
     const current = state.host === '' ? '' : authCookieName(state.host)
     const stale = names.filter((name) => name !== current)
+    const expiring = stale.slice(0, MAX_EXPIRY_PER_RESPONSE)
     const secure = Boolean(req.socket && req.socket.encrypted)
-    for (const name of stale.slice(0, MAX_EXPIRY_PER_RESPONSE)) {
-      res.appendHeader('set-cookie', `${expiryCookie(name)}${secure ? '; Secure' : ''}`)
+    for (const name of expiring) {
+      res.appendHeader('set-cookie', expiryCookie(name, secure))
     }
-    log(`manual cleanup expired ${stale.length} stale cookie(s) on ${state.host}`)
+    log(`manual cleanup expired ${expiring.length} stale cookie(s) on ${state.host}`)
     sendJson(res, 200, {
       ok: true,
-      cleaned: stale.length,
-      remaining: Math.max(0, names.length - stale.length),
+      cleaned: expiring.length,
+      remaining: Math.max(0, names.length - expiring.length),
       host: state.host,
     })
   })
@@ -547,12 +639,16 @@ function registerRoutes(webServer, ctx) {
  * dsh-auth-* Cookie 追加上过期 Set-Cookie。这样无需访问 Electron 的
  * Cookie 存储，也能让网络栈真正删除旧 Cookie。
  */
-function installWriteHeadGuard() {
-  if (runtime().guardInstalled) return
-  runtime().guardInstalled = true
+function installWriteHeadGuard(owner) {
+  const state = runtime()
+  if (state.guard && typeof state.guard.wrapper === 'function') {
+    // HMR 后新模块接管旧守卫，避免旧模块的清理逻辑把仍在使用的守卫还原掉。
+    state.guard.owner = owner
+    return
+  }
 
   const original = http.ServerResponse.prototype.writeHead
-  http.ServerResponse.prototype.writeHead = function cookieGuardWriteHead(statusCode, statusMessage, headers) {
+  const wrapper = function clientKitWriteHead(statusCode, statusMessage, headers) {
     let message
     let incoming
     if (typeof statusMessage === 'string') {
@@ -563,31 +659,14 @@ function installWriteHeadGuard() {
     }
 
     try {
-      const fromArgs = incoming !== null && typeof incoming === 'object' && !Array.isArray(incoming)
-        ? incoming['set-cookie']
-        : Array.isArray(incoming)
-          ? incoming.filter((pair) => Array.isArray(pair) && String(pair[0]).toLowerCase() === 'set-cookie').map((pair) => pair[1])
-          : undefined
-      const fromHeader = this.getHeader('set-cookie')
-      const minted = mintedNames([...asList(fromArgs), ...asList(fromHeader)])
+      const secure = Boolean(this.req && this.req.socket && this.req.socket.encrypted)
+      const stored = this.getHeader('set-cookie')
+      const minted = mintedNames([...setCookieValues(incoming), ...asList(stored)])
 
       if (minted.size > 0 && runtime().settings.autoClean) {
         const stale = staleNames(this.req, minted)
         if (stale.length > 0) {
-          const values = stale.map(expiryCookie)
-          if (incoming !== null && typeof incoming === 'object' && !Array.isArray(incoming)) {
-            const existing = incoming['set-cookie']
-            const merged = existing === undefined
-              ? values
-              : Array.isArray(existing)
-                ? [...existing, ...values]
-                : [String(existing), ...values]
-            incoming = { ...incoming, 'set-cookie': merged }
-          } else if (Array.isArray(incoming)) {
-            incoming = [...incoming, ...values.map((value) => ['set-cookie', value])]
-          } else {
-            for (const value of values) this.appendHeader('set-cookie', value)
-          }
+          incoming = appendSetCookies(incoming, stale.map((name) => expiryCookie(name, secure)), stored)
 
           const shown = stale.slice(0, MAX_LOGGED_NAMES).join(', ')
           log(`expiring ${stale.length} stale cookie(s) on ${String(this.req && this.req.headers && this.req.headers.host)}: ${shown}${stale.length > MAX_LOGGED_NAMES ? ' ...' : ''}`)
@@ -601,13 +680,28 @@ function installWriteHeadGuard() {
       ? original.call(this, statusCode, incoming)
       : original.call(this, statusCode, message, incoming)
   }
+
+  http.ServerResponse.prototype.writeHead = wrapper
+  state.guard = { original, wrapper, owner }
 }
 
 export function apply(ctx) {
   try {
     runtime().settings = loadSettings()
     log(`automatic cleanup ${runtime().settings.autoClean ? 'enabled' : 'disabled'} (pluginsTab=${runtime().settings.pluginsTab} sidebarEntry=${runtime().settings.sidebarEntry})${hmrOf(ctx) === null ? ' (HMR unavailable)' : ''}`)
-    installWriteHeadGuard()
+    const guardOwner = {}
+    installWriteHeadGuard(guardOwner)
+    if (typeof ctx.effect === 'function') {
+      ctx.effect(() => () => {
+        const state = runtime()
+        // 只有当前模块仍是守卫的主人时才还原；HMR 后应由新模块继续持有。
+        if (!state.guard || state.guard.owner !== guardOwner) return
+        if (http.ServerResponse.prototype.writeHead === state.guard.wrapper) {
+          http.ServerResponse.prototype.writeHead = state.guard.original
+        }
+        state.guard = null
+      }, 'client-kit: writeHead guard')
+    }
 
     ctx.inject(['webServer'], (webCtx) => {
       const webServer = webCtx.webServer
@@ -633,7 +727,7 @@ export function apply(ctx) {
       webCtx.effect(() => () => {
         activeServer = null
         disposeRoutes()
-      }, 'cookie-guard: action routes')
+      }, 'client-kit: action routes')
     })
   } catch (error) {
     log(`plugin init failed: ${error && error.message}`)

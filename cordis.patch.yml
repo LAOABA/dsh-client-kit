@@ -1,5 +1,5 @@
 # dsh bundle patch: 把这个插件插入 profile 的加载层。
 # 安装后由 dsh 插件管理器写入 dsh.profile.bundles，并随 profile 一起加载。
 - insert:
-    - id: dsh-cookie-guard
-      name: 'dsh-cookie-guard'
+    - id: dsh-client-kit
+      name: 'dsh-client-kit'
