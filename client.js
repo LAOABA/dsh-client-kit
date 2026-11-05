@@ -375,7 +375,8 @@ window.__ModuleLoader__.load({
       }))
     }
 
-    function ShieldIcon(props) {
+    /** 与插件列表图标一致的饼干：缺口表示旧端口 Cookie 已被清掉。 */
+    function CookieIcon(props) {
       const size = props.size || 16
       return h('svg', {
         width: size,
@@ -386,18 +387,16 @@ window.__ModuleLoader__.load({
         style: { display: 'block', opacity: props.active ? 1 : 0.72 },
       },
         h('path', {
-          d: 'M12 2.5 4.5 5.5v6c0 4.6 3.1 8.4 7.5 9.9 4.4-1.5 7.5-5.3 7.5-9.9v-6L12 2.5Z',
+          d: 'M15.5 3.7A9 9 0 1 0 20.3 8.5 4.5 4.5 0 0 1 15.5 3.7Z',
           stroke: 'currentColor',
-          strokeWidth: 1.8,
+          strokeWidth: 1.7,
           strokeLinejoin: 'round',
         }),
-        h('path', {
-          d: 'm8.6 12 2.4 2.4 4.4-4.6',
-          stroke: 'currentColor',
-          strokeWidth: 1.8,
-          strokeLinecap: 'round',
-          strokeLinejoin: 'round',
-        }))
+        h('g', { fill: 'currentColor' },
+          h('circle', { cx: 8.9, cy: 9.2, r: 1.25 }),
+          h('circle', { cx: 14, cy: 11.8, r: 1.25 }),
+          h('circle', { cx: 9.6, cy: 15, r: 1.25 }),
+          h('circle', { cx: 14.3, cy: 16.2, r: 1.05 })))
     }
 
     function EntrySettings(props) {
@@ -792,7 +791,7 @@ window.__ModuleLoader__.load({
               id: PANEL_ID,
               order: 5,
               label: '客户端优化',
-            }, (owner = {}) => h(ShieldIcon, {
+            }, (owner = {}) => h(CookieIcon, {
               size: owner.size || 16,
               active: owner.active === true,
             }))
