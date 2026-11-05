@@ -46,7 +46,7 @@ dsh plugin --profile desktop add "file:D:\path\to\dsh-client-kit"
 2. 按上面的方式安装本目录；
 3. 首次启动时会自动把 `%USERPROFILE%\.dsh\cookie-guard\settings.json` 迁移到 `%USERPROFILE%\.dsh\client-kit\settings.json`。
 
-旧的手动安装方式（把 `plugin/` 复制到 `plugins/` 并在 `cordis.patch.yml` 手工插入）已不再推荐，相关文件仅作为归档保留在 `installer/` 和 `legacy-desktop-patch/`。
+旧的手动安装方式（把 `plugin/` 复制到 `plugins/` 并在 `cordis.patch.yml` 手工插入）已不再支持，请使用上面的插件管理器或 CLI 安装方式。
 
 ## 使用
 
@@ -98,8 +98,6 @@ dsh plugin --profile desktop add "file:D:\path\to\dsh-client-kit"
 ├── cordis.patch.yml  # bundle 插入层
 ├── icon.svg          # 插件列表图标（饼干）
 ├── locale/           # 插件列表里的中文名称与描述
-├── installer/        # 旧版手动安装脚本（归档）
-├── legacy-desktop-patch/  # 更早的桌面补丁备份（归档）
 └── package.json
 ```
 
