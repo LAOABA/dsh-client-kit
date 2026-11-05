@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "客户端优化",
+    "description": "清理旧端口 dsh-auth Cookie，避免请求头过大导致启动失败；支持标签页与侧栏入口开关。"
+  }
+}

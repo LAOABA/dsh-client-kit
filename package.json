@@ -3,7 +3,9 @@
   "version": "1.2.0",
   "type": "module",
   "main": "index.js",
-  "description": "客户端优化：清理旧端口 dsh-auth Cookie，避免请求头过大导致启动失败；支持标签页与侧栏入口开关。",
+  "displayName": "客户端优化",
+  "icon": "icon.svg",
+  "description": "清理旧端口 dsh-auth Cookie，避免请求头过大导致启动失败；支持标签页与侧栏入口开关。",
   "license": "MIT",
   "keywords": [
     "deepseek",
@@ -18,6 +20,7 @@
     ".": "./index.js",
     "./client": "./client.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*": "./locale/*",
     "./package.json": "./package.json"
   },
   "dsh": {
@@ -36,6 +39,8 @@
     "index.js",
     "client.js",
     "cordis.patch.yml",
+    "icon.svg",
+    "locale",
     "README.md",
     "LICENSE"
   ]

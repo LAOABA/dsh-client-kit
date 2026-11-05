@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">客户端优化</title>
+  <!-- 饼干表示只清理 dsh-auth Cookie，缺口表示旧端口已被清掉。 -->
+  <rect width="128" height="128" rx="28" fill="#2563eb"/>
+  <circle cx="64" cy="64" r="44" fill="#fff"/>
+  <circle cx="100" cy="27" r="21" fill="#2563eb"/>
+  <g fill="#2563eb">
+    <circle cx="46" cy="48" r="6"/>
+    <circle cx="74" cy="44" r="5"/>
+    <circle cx="48" cy="78" r="5.5"/>
+    <circle cx="76" cy="76" r="6.5"/>
+    <circle cx="62" cy="96" r="4.5"/>
+    <circle cx="88" cy="60" r="4"/>
+  </g>
+</svg>

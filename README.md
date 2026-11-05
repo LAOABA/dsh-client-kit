@@ -20,7 +20,7 @@ DSH 每次以随机本地端口启动都会写入一个新的 `dsh-auth-*` Cooki
 1. 打开侧栏 **插件** → **已安装**；
 2. 点击 **添加插件**，选择 **本地目录**；
 3. 填写本目录（包含 `package.json` 和 `cordis.patch.yml` 的目录），确认安装；
-4. 安装完成后，**已安装** 列表会出现 `dsh-cookie-guard`，可以在详情页里配置，也可以直接卸载。
+4. 安装完成后，**已安装** 列表会出现 **客户端优化**（包名 `dsh-cookie-guard`），可以在详情页里配置，也可以直接卸载。
 
 也可以使用 DSH 自带的 CLI：
 
@@ -53,7 +53,7 @@ dsh plugin --profile desktop add "file:D:\path\to\dsh-cookie-guard"
 | --- | --- | --- |
 | 插件页标签 | 显示 | 在 **插件** 页 **已安装** 标签旁显示 **客户端优化** 标签页。 |
 | 侧栏入口 | 不显示 | 在侧栏 **插件** 下方显示 **客户端优化**，点击后作为独立页面打开。 |
-| 已安装配置页 | 始终可用 | 在 **已安装** → `dsh-cookie-guard` 的详情里点 **配置**。 |
+| 已安装配置页 | 始终可用 | 在 **已安装** → **客户端优化** 的详情里点 **配置**。 |
 
 两个入口至少保留一个；关闭标签页前需要先打开侧栏入口。设置保存在：
 
@@ -80,7 +80,7 @@ dsh plugin --profile desktop add "file:D:\path\to\dsh-cookie-guard"
 
 ## 卸载
 
-在 **插件** → **已安装** → `dsh-cookie-guard` → **卸载**。卸载会从 profile 的依赖和 `dsh.profile.bundles` 中移除本插件；`%USERPROFILE%\.dsh\cookie-guard\settings.json` 会保留，重新安装后可以继续使用。
+在 **插件** → **已安装** → **客户端优化** → **卸载**。卸载会从 profile 的依赖和 `dsh.profile.bundles` 中移除本插件；`%USERPROFILE%\.dsh\cookie-guard\settings.json` 会保留，重新安装后可以继续使用。
 
 ## 目录
 
@@ -89,6 +89,8 @@ dsh plugin --profile desktop add "file:D:\path\to\dsh-cookie-guard"
 ├── index.js          # Host 侧：请求头上限、Cookie 清理、HTTP 路由、设置持久化
 ├── client.js         # Web 侧：客户端优化面板、标签页、侧栏入口、入口设置
 ├── cordis.patch.yml  # bundle 插入层
+├── icon.svg          # 插件列表图标（饼干）
+├── locale/           # 插件列表里的中文名称与描述
 ├── installer/        # 旧版手动安装脚本（不是 bundle 安装所必需）
 ├── legacy-desktop-patch/  # 更早的桌面补丁备份
 └── package.json
