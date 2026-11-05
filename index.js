@@ -19,7 +19,7 @@
  * 任何异常都只写日志，不影响启动。
  */
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -387,20 +387,13 @@ async function hotReload(ctx) {
   return { required, result }
 }
 
-function restartApp() {
-  if (process.platform !== 'win32') throw new Error('当前系统不支持自动重启，请手动重启客户端')
-  // Host 进程是 Electron 的 Node 模式子进程，import('electron') 里没有 app，
-  // 直接 spawn(process.execPath, process.argv.slice(1)) 也只会再起一个 Host。
-  // 这里写一个独立的 VBScript：WScript 本身没有控制台窗口，因此重启过程中
-  // 不会弹出黑色终端；等响应发完，杀掉整个应用进程，再用原 exe 重新启动。
-  const exe = process.execPath
-  const image = basename(exe)
-  const dir = join(dshHome(), 'client-kit', 'restart')
-  mkdirSync(dir, { recursive: true })
-  const script = join(dir, `restart-${process.pid}.vbs`)
-  const helperLog = join(dir, 'restart-events.log')
+/**
+ * 生成重启 helper 的 VBScript 内容。
+ * 独立成纯函数，便于测试直接检查引号处理，不必真的杀进程。
+ */
+export function buildRestartScript({ helperLog, exe, image }) {
   const q = (value) => `"${String(value).replace(/"/g, '""')}"`
-  const lines = [
+  return [
     'Option Explicit',
     'Dim sh, fso, logPath, exePath, imageName',
     'Set sh = CreateObject("WScript.Shell")',
@@ -420,11 +413,37 @@ function restartApp() {
     'sh.Run "taskkill /IM """ & imageName & """ /F", 0, True',
     'Log "taskkill returned"',
     'WScript.Sleep 1200',
-    // exePath 已经带引号，这里不要再拼接额外引号，否则包含空格的路径会被拆开。
-    'sh.Run exePath, 1, False',
+    // VBScript 的 Run 用命令行方式启动进程：路径含空格时必须再包一层引号，
+    // 否则 "Program Files" 这类路径会被 CreateProcess 截断并报 0x80070002。
+    'sh.Run """" & exePath & """", 1, False',
     'Log "start issued"',
     '',
   ]
+}
+
+function restartApp() {
+  if (process.platform !== 'win32') throw new Error('当前系统不支持自动重启，请手动重启客户端')
+  // Host 进程是 Electron 的 Node 模式子进程，import('electron') 里没有 app，
+  // 直接 spawn(process.execPath, process.argv.slice(1)) 也只会再起一个 Host。
+  // 这里写一个独立的 VBScript：WScript 本身没有控制台窗口，因此重启过程中
+  // 不会弹出黑色终端；等响应发完，杀掉整个应用进程，再用原 exe 重新启动。
+  const exe = process.execPath
+  const image = basename(exe)
+  const dir = join(dshHome(), 'client-kit', 'restart')
+  mkdirSync(dir, { recursive: true })
+  const script = join(dir, `restart-${process.pid}.vbs`)
+  const helperLog = join(dir, 'restart-events.log')
+  const lines = buildRestartScript({ helperLog, exe, image })
+  // 每次重启都会生成新脚本，顺手清掉旧的，避免长期累积。
+  // 正在被 wscript 读取的脚本会因文件占用而删除失败，忽略即可。
+  try {
+    for (const entry of readdirSync(dir)) {
+      if (!/^restart-\d+\.vbs$/i.test(entry)) continue
+      try {
+        unlinkSync(join(dir, entry))
+      } catch {}
+    }
+  } catch {}
   // 使用 UTF-16LE + BOM：WSH 能正确识别，用户名或安装路径含中文时也不会被写成问号。
   writeFileSync(script, `\uFEFF${lines.join('\r\n')}`, 'utf16le')
   const env = { ...process.env }
