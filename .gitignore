@@ -1,5 +1,22 @@
+# Dependencies
 node_modules/
+
+# Build output
+lib/
 dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Logs and local state
 *.log
+.tmp/
+
+# Packed artifacts
+*.tgz
+
+# Editor / OS
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/

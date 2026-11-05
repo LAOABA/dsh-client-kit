@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "客户端工具箱",
-    "description": "清理旧端口 dsh-auth Cookie、提高请求头上限、热重载与重启、标签页和侧栏入口设置，并持续补充桌面端缺失的基础功能。"
+    "description": "清理旧端口 dsh-auth Cookie、提高请求头上限，提供热重载、重启和入口设置。"
   }
 }

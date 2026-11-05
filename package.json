@@ -1,28 +1,44 @@
 {
   "name": "dsh-client-kit",
-  "version": "2.0.0",
+  "version": "2.1.0",
+  "description": "DeepSeek Harness 插件：清理旧端口 dsh-auth Cookie、提高请求头上限、热重载与重启，并管理标签页和侧栏入口。",
   "type": "module",
-  "main": "index.js",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
   "displayName": "客户端工具箱",
   "icon": "icon.svg",
-  "description": "DSH 桌面端客户端工具箱：清理旧端口 dsh-auth Cookie、提高请求头上限、热重载与重启、标签页和侧栏入口设置，并持续补充桌面端缺失的基础功能。",
+  "author": "LAOABA",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LAOABA/dsh-client-kit.git"
+  },
+  "homepage": "https://github.com/LAOABA/dsh-client-kit",
+  "bugs": {
+    "url": "https://github.com/LAOABA/dsh-client-kit/issues"
+  },
   "keywords": [
+    "deepseek-harness",
     "deepseek",
     "harness",
     "dsh",
     "dsh-plugin",
+    "cordis",
     "client",
     "toolkit",
     "cookie",
     "headers",
-    "ux"
+    "web",
+    "desktop"
   ],
   "exports": {
-    ".": "./index.js",
-    "./client": "./client.js",
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": "./lib/client.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
-    "./locale/*": "./locale/*",
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
   "dsh": {
@@ -35,15 +51,41 @@
     }
   },
   "engines": {
-    "dsh": ">=0.2.0-rc.1"
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.2.0-rc.2"
   },
   "files": [
-    "index.js",
-    "client.js",
+    "lib",
+    "locale",
+    "docs",
     "cordis.patch.yml",
     "icon.svg",
-    "locale",
     "README.md",
+    "README_en.md",
     "LICENSE"
-  ]
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.tests.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm run build && npm run test",
+    "prepare": "npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18.3.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "react": "^19.3.1",
+    "tsdown": "^0.23.5",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.0"
+  }
 }

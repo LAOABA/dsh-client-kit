@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "客户端工具箱",
-    "description": "DSH desktop client toolkit: clean stale dsh-auth cookies, raise the header limit, hot reload and restart, and choose tab or sidebar entry points."
+    "title": "Client Toolkit",
+    "description": "Clean stale dsh-auth cookies, raise the header limit, and manage hot reload, restart, and entry points."
   }
 }

@@ -1,70 +1,87 @@
 # dsh-client-kit
 
-DeepSeek Harness（DSH）桌面端插件：**客户端工具箱**。
+[English](README_en.md)
 
-它面向桌面端的日常使用体验，当前提供 Cookie 维护、插件热重载、客户端重启和入口设置；后续会继续补充桌面端缺失的基础功能。
+[![CI](https://github.com/LAOABA/dsh-client-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/LAOABA/dsh-client-kit/actions/workflows/ci.yml)
+[![GitHub stars](https://img.shields.io/github/stars/LAOABA/dsh-client-kit?style=social)](https://github.com/LAOABA/dsh-client-kit)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## 解决的问题
+**DeepSeek Harness（DSH）插件：客户端工具箱。**
 
-DSH 每次以随机本地端口启动都会写入一个新的 `dsh-auth-*` Cookie。旧端口的 Cookie 不会被自动删除，累积到一定数量后，请求头会超过 Node 默认的 16 KB，Host 返回 431，桌面端提示：
+它解决 DSH 长期使用后最容易遇到的启动问题：旧端口 `dsh-auth-*` Cookie 不断累积，最终让请求头超过 Node 默认的 16 KB，欢迎页返回 431，桌面端提示：
 
 > desktop welcome: Web authentication failed
 
-这个插件当前做了三件事：
+除此之外，它还提供 Cookie 状态面板、手动清理、插件热重载、客户端重启和入口设置，减少改插件或调设置时反复手动重启的成本。
 
-1. 把本机 HTTP 服务的 `maxHeaderSize` 提高到 1 MB，保证即使 Cookie 已经很多，欢迎页请求也能被正常处理；
-2. 在响应正在写入新的 `dsh-auth-*` Cookie 时，为请求携带的其它 `dsh-auth-*` Cookie 追加过期 `Set-Cookie`，让浏览器真正删除旧端口的 Cookie，避免继续累积；
-3. 提供热重载、重启和入口开关，减少改插件或调设置时反复手动重启的成本。
+![客户端工具箱面板](docs/panel.png)
 
-它只处理 `dsh-auth-*` 这一种 Cookie，不触碰其他站点或账号的 Cookie；任何异常都只写日志，不影响启动。
+## 功能
+
+| 能力 | 说明 |
+| --- | --- |
+| 自动清理旧 Cookie | 响应写入新的 `dsh-auth-*` Cookie 时，自动让请求里其它端口的同名 Cookie 过期。 |
+| 手动清理 | 在面板里一键清理当前请求携带的旧端口 Cookie，保留正在使用的那个。 |
+| 请求头上限保护 | 把本机 HTTP 服务的 `maxHeaderSize` 提高到 1 MB，避免已有 Cookie 过多时直接 431。 |
+| 状态面板 | 显示当前地址、Cookie 总数、旧端口数量、请求头大小、头上限、运行环境。 |
+| 插件热重载 | HMR 可用时热替换已改动的宿主插件代码，再重建界面；会话不中断。 |
+| 客户端重启 | 桌面端一键退出并重新启动，让插件代码和设置完全生效。 |
+| 入口设置 | 标签页入口、侧栏入口、已安装页配置卡片，三处共用同一份设置。 |
+
+插件只处理 `dsh-auth-*` 这一种 Cookie，不读取、不修改其他站点或账号的 Cookie，也不会上传任何数据。任何异常都只写本地日志，不影响 DSH 启动。
 
 ## 安装
 
-### 通过插件管理器（推荐）
+### 插件管理器（推荐）
 
 1. 打开侧栏 **插件** → **已安装**；
-2. 点击 **添加插件**，选择 **本地目录**；
-3. 填写本目录（包含 `package.json` 和 `cordis.patch.yml` 的目录），确认安装；
-4. 安装完成后，**已安装** 列表会出现 **客户端工具箱**（包名 `dsh-client-kit`），可以在详情页里配置，也可以直接卸载。
+2. 点击 **添加插件**，搜索 `dsh-client-kit`，或选择 **本地目录**；
+3. 本地目录需要包含 `package.json`、`cordis.patch.yml` 和构建后的 `lib/`；
+4. 安装完成后，在 **已安装** 里打开 **客户端工具箱** 的配置页。
 
-也可以使用 DSH 自带的 CLI：
+### 使用 DSH CLI
 
-```powershell
-dsh plugin --profile desktop add "file:D:\path\to\dsh-client-kit"
+```sh
+# 桌面端
+dsh plugin --profile desktop add dsh-client-kit
+
+# 网页版
+dsh plugin --profile web add dsh-client-kit
+
+# 或从本地目录安装
+dsh plugin --profile desktop add "file:/path/to/dsh-client-kit"
 ```
 
-然后确认 profile 的 `package.json` 里：
+安装后确认 profile 的 `package.json` 中：
 
-- `dependencies` 有 `"dsh-client-kit"`；
-- `dsh.profile.bundles` 有 `"dsh-client-kit"`。
+- `dependencies` 包含 `"dsh-client-kit"`；
+- `dsh.profile.bundles` 包含 `"dsh-client-kit"`。
 
-### 从旧版升级
+### 从 1.x 升级
 
-1.x 版本的包名是 `dsh-cookie-guard`。升级步骤：
-
-1. 在插件管理器里卸载旧版，或从 profile 的依赖和 `dsh.profile.bundles` 中移除旧包名；
-2. 按上面的方式安装本目录；
-3. 首次启动时会自动把 `%USERPROFILE%\.dsh\cookie-guard\settings.json` 迁移到 `%USERPROFILE%\.dsh\client-kit\settings.json`。
-
-旧的手动安装方式（把 `plugin/` 复制到 `plugins/` 并在 `cordis.patch.yml` 手工插入）已不再支持，请使用上面的插件管理器或 CLI 安装方式。
+1.x 版本的包名是 `dsh-cookie-guard`。卸载旧版后按上面的方式安装；首次启动会把 `~/.dsh/cookie-guard/settings.json` 自动迁移到 `~/.dsh/client-kit/settings.json`。
 
 ## 使用
 
-插件提供三个入口，可在插件面板的 **入口设置** 里随时展开、收起和切换：
+面板提供三个入口，可在 **入口设置** 里切换：
 
 | 入口 | 默认 | 说明 |
 | --- | --- | --- |
-| 插件页标签 | 显示 | 在 **插件** 页 **已安装** 标签旁显示 **客户端工具箱** 标签页。 |
-| 侧栏入口 | 不显示 | 在侧栏 **插件** 下方显示 **客户端工具箱**，点击后作为独立页面打开。 |
+| 插件页标签 | 显示 | 在 **插件** 页 **已安装** 旁显示 **客户端工具箱**。 |
+| 侧栏入口 | 不显示 | 在侧栏 **插件** 下方显示入口，点击后作为独立页面打开。 |
 | 已安装配置页 | 始终可用 | 在 **已安装** → **客户端工具箱** 的详情里点 **配置**。 |
 
-两个入口至少保留一个；关闭标签页前需要先打开侧栏入口。设置保存在：
+两个入口至少保留一个；关闭标签页前需要先打开侧栏入口。
 
-```
+设置的保存位置：
+
+```text
+# Windows
 %USERPROFILE%\.dsh\client-kit\settings.json
-```
 
-示例：
+# macOS / Linux
+~/.dsh/client-kit/settings.json
+```
 
 ```json
 {
@@ -74,33 +91,102 @@ dsh plugin --profile desktop add "file:D:\path\to\dsh-client-kit"
 }
 ```
 
-面板里的按钮：
+面板按钮：
 
-- **清理旧端口**：让当前请求携带的旧端口 `dsh-auth-*` 立即过期，保留正在使用的那个；
-- **刷新状态**：只重新读取地址、Cookie 数量、请求头大小等统计信息；
-- **热重载**：通过 HMR 热替换已改动的插件代码，再重建页面；
-- **重启**：退出并重新启动客户端，让插件代码和设置完全生效。
+- **清理旧端口**：让当前请求携带的旧端口 `dsh-auth-*` 立即过期，保留当前地址对应的 Cookie；
+- **刷新状态**：重新读取地址、Cookie 数量、请求头大小等统计，不重载页面；
+- **热重载**：通过 HMR 热替换插件代码并重建界面，HMR 不可用时按钮会禁用；
+- **重启**：退出并重新启动桌面客户端。网页版不支持自动重启，按钮会禁用并提示手动重启服务。
 
-## 安全边界
+## 平台支持
 
-插件注册的 HTTP 路由绕过应用级鉴权，因此只接受本机回环访问：`Host` 和 TCP 对端都必须是 `127.0.0.1` / `::1` / `localhost`。写操作还要求自定义请求头，并校验 `Origin` 与 `Sec-Fetch-Site`。
+插件同时适用于 DSH 桌面端和网页版，面板在手机浏览器里也可正常操作。
+
+| 环境 | Cookie 维护 | 热重载 | 重启 |
+| --- | --- | --- | --- |
+| Windows 桌面端 | ✅ | HMR 可用时 ✅ | ✅ |
+| macOS 桌面端 | ✅ | HMR 可用时 ✅ | ✅ |
+| Linux 桌面端 | ✅ | HMR 可用时 ✅ | ✅ |
+| 网页版（Node 服务） | ✅ | HMR 可用时 ✅ | ❌ 手动重启 |
+| 手机浏览器 | ✅（需已登录） | 视宿主而定 | ❌ |
+
+桌面端重启通过系统 helper 完成：Windows 使用隐藏的 VBScript，macOS 使用 `open -n`，Linux 使用 `setsid` / `nohup`。网页版不会尝试杀掉 Node 进程。
+
+## 接口与安全
+
+插件注册的接口：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/dsh-client-kit/status` | 状态、设置和运行能力 |
+| `GET` | `/dsh-client-kit/settings` | 读取设置 |
+| `POST` | `/dsh-client-kit/settings` | 保存设置，需要 `x-dsh-client-kit: 1` |
+| `POST` | `/dsh-client-kit/clean` | 清理旧 Cookie，需要同上请求头 |
+| `POST` | `/dsh-client-kit/reload` | 热重载，需要同上请求头 |
+| `POST` | `/dsh-client-kit/restart` | 重启客户端，需要同上请求头 |
+
+这些路由绕过 DSH 的应用级鉴权，因此插件自己校验请求：
+
+- 本机回环请求（`Host` 和 TCP 对端都是回环地址）直接允许；
+- 远程网页版 / 手机端必须携带当前 authority 的 `dsh-auth-*` 认证 Cookie，证明浏览器已经登录；
+- 所有写操作额外要求自定义请求头；
+- 跨站请求（`Sec-Fetch-Site: cross-site`）和 Origin 不匹配的请求一律拒绝。
+
+插件不会访问外部网络，也没有遥测。
+
+## 兼容性
+
+- DSH `>= 0.2.0-rc.2`，并在 `0.2.1-rc.5` 上实测；
+- Node `^22.19.0 || >=24.0.0`（DSH 自带运行时即可）；
+- 浏览器端只依赖 DSH 注入的 React，不需要额外运行时。
+
+## 开发
+
+```sh
+npm install
+npm run typecheck   # 类型检查（源码 + 测试）
+npm run build       # 构建 lib/index.js 与 lib/client.js
+npm test            # Vitest
+npm run check       # typecheck + build + test
+```
+
+项目使用 TypeScript，源码按 Host / Client / Shared 分层：
+
+```text
+src/
+├── host/           # Host 侧：Cookie 守卫、路由、设置、重启
+│   ├── index.ts
+│   ├── cookies.ts
+│   ├── guard.ts
+│   ├── routes.ts
+│   ├── settings.ts
+│   └── restart.ts
+├── client/         # Web 侧：面板、入口、图标
+│   ├── index.tsx
+│   ├── api.ts
+│   └── components/
+└── shared/         # Host 与客户端共享的类型和设置规范化
+tests/
+├── host/           # 路由、Cookie 守卫、迁移、重启脚本
+├── client/         # 构建产物冒烟测试
+└── shared/         # 设置规范化
+```
+
+构建产物：
+
+- `lib/index.js`：Host 入口（ESM，含类型声明）；
+- `lib/client.js`：客户端 bundle，以 `window.__ModuleLoader__.load` 包装，React 由 DSH 提供。
+
+日志位于 `~/.dsh/logs/client-kit.log`，超过 1 MB 自动轮转一次。
 
 ## 卸载
 
-在 **插件** → **已安装** → **客户端工具箱** → **卸载**。卸载会从 profile 的依赖和 `dsh.profile.bundles` 中移除本插件；`%USERPROFILE%\.dsh\client-kit\settings.json` 会保留，重新安装后可以继续使用。
+在 **插件** → **已安装** → **客户端工具箱** → **卸载**。设置文件会保留，重新安装后可继续使用。
 
-## 目录
+## 参与贡献
 
-```
-.
-├── index.js          # Host 侧：请求头上限、Cookie 清理、HTTP 路由、设置持久化
-├── client.js         # Web 侧：客户端工具箱面板、标签页、侧栏入口、入口设置
-├── cordis.patch.yml  # bundle 插入层
-├── icon.svg          # 插件列表图标（饼干）
-├── locale/           # 插件列表里的中文名称与描述
-└── package.json
-```
+欢迎提交 issue 和 PR。提交前请运行 `npm run check`，并尽量为行为变化补充测试。详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-## 许可
+## 许可证
 
-MIT
+[MIT](LICENSE)

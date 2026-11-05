@@ -1,0 +1,42 @@
+name: Bug report
+description: 报告一个可复现的问题
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。涉及安全问题时请不要公开提交，改用 SECURITY.md 里的私密渠道。
+  - type: input
+    id: version
+    attributes:
+      label: 插件版本
+      placeholder: 2.1.0
+    validations:
+      required: true
+  - type: input
+    id: dsh
+    attributes:
+      label: DSH 版本与运行环境
+      placeholder: 0.2.1-rc.5 / Windows 11 / 网页版
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 请写出最小、可重复的操作步骤。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 可以附上截图或 `~/.dsh/logs/client-kit.log` 的相关片段。
+    validations:
+      required: true

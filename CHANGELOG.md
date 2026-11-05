@@ -1,0 +1,31 @@
+# 更新日志
+
+## 2.1.0
+
+### 结构
+
+- 源码迁移到 TypeScript，按 `host` / `client` / `shared` 分层；
+- 使用 tsdown 构建 `lib/index.js` 与 `lib/client.js`；
+- Host 与客户端共享设置类型和规范化逻辑，去掉重复实现；
+- 测试迁移到仓库内的 Vitest，并增加重启脚本、信任规则和客户端 bundle 覆盖；
+- 增加 CI（Windows / macOS / Linux）和公开项目文档。
+
+### 修复与改进
+
+- 修复 Windows 重启脚本未给 exe 路径加引号导致的 `0x80070002`；
+- macOS / Linux 增加对应的重启 helper，网页版明确禁用重启；
+- 远程网页版 / 手机端在携带当前 authority 认证 Cookie 时可以使用插件接口；
+- 卸载插件时还原 `maxHeaderSize` 原值；
+- 设置、请求体、日志和重启 helper 的清理更稳健，日志超过 1 MB 自动轮转。
+
+## 2.0.0
+
+- 包名从 `dsh-cookie-guard` 改为 `dsh-client-kit`，显示名改为「客户端工具箱」；
+- 设置迁移到 `~/.dsh/client-kit/settings.json`；
+- 路由仅允许本机回环访问；
+- 修复欢迎页 303 认证 Cookie 丢失；
+- 统一插件卡片与侧栏的饼干图标。
+
+## 1.x
+
+- 初始版本：自动清理旧端口 Cookie、提高请求头上限。
