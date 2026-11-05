@@ -207,4 +207,53 @@ describe('client bundle', () => {
     const result = await run({ autoClean: true, pluginsTab: false, sidebarEntry: false })
     expect(result.names).toEqual(['plugins.bundle.config', 'plugins.tab'])
   })
+
+  it('replaces its previous registrations when applied again', async () => {
+    const slots = createSlots()
+    const effects: Array<() => void> = []
+    const current = { autoClean: true, pluginsTab: true, sidebarEntry: true }
+    const fetchMock = async (url: string) => {
+      const path = String(url)
+      if (path.endsWith('/settings')) return { ok: true, json: async () => ({ ok: true, ...current }) }
+      return { ok: false, status: 404, json: async () => ({ ok: false, error: 'not found' }) }
+    }
+    let app: { apply: (ctx: unknown) => void } = { apply: () => {} }
+    const windowMock = {
+      __ModuleLoader__: {
+        load(definition: { factory: (require: (id: string) => unknown) => typeof app }) {
+          app = definition.factory((id: string) => {
+            if (id === 'react') return ReactMock
+            if (id === 'react/jsx-runtime') return jsxRuntime
+            throw new Error(`unexpected require: ${id}`)
+          })
+        },
+      },
+    }
+    new Function('window', 'fetch', source)(windowMock, fetchMock)
+
+    const ctx = {
+      slots,
+      inject(_services: string[], callback: (scoped: unknown) => void) {
+        callback({ layout: { panelInfo: { getSnapshot: () => ({ activePanelId: null }) }, selectPanel: () => {} } })
+      },
+      effect(setup: () => (() => void) | void) {
+        const dispose = setup()
+        if (typeof dispose === 'function') effects.push(dispose)
+      },
+    }
+
+    const tick = () => new Promise((resolve) => setImmediate(resolve))
+    app.apply(ctx)
+    await tick()
+    await tick()
+    expect(slots.names()).toEqual(['main', 'plugins.bundle.config', 'plugins.tab', 'sidebar.panellist'])
+
+    app.apply(ctx)
+    await tick()
+    await tick()
+    expect(slots.names()).toEqual(['main', 'plugins.bundle.config', 'plugins.tab', 'sidebar.panellist'])
+    expect(slots.entryFor('plugins.tab')).not.toBeNull()
+
+    for (const effect of effects.reverse()) effect()
+  })
 })

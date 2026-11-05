@@ -157,15 +157,24 @@ export function PanelView({
     try {
       const data = await request<ReloadResponse>('/reload', { method: 'POST', headers: ACTION_HEADERS })
       if (!alive.current) return
+      if (data.pending > 0 || data.restartReason !== null) {
+        setBusy(null)
+        setNotice({
+          kind: 'error',
+          text: data.restartReason
+            ? `插件已重组，但仍有改动需要重启才能完全生效（${data.restartReason}）。请点击「重启」。`
+            : `插件已重组，仍有 ${data.pending} 个条目等待激活。请点击「重启」，避免界面重新加载失败。`,
+        })
+        return
+      }
       setNotice({
         kind: 'ok',
-        text: data.restartReason
-          ? `插件已重组，但有部分改动需要重启才能完全生效（${data.restartReason}），正在重建界面…`
-          : data.warnings > 0
-            ? `插件已热替换，有 ${data.warnings} 条警告，正在重建界面…`
-            : '插件已热替换，正在重建界面…',
+        text: data.warnings > 0
+          ? `插件已热替换，有 ${data.warnings} 条警告，正在重建界面…`
+          : '插件已热替换，正在重建界面…',
       })
-      window.setTimeout(() => window.location.reload(), 700)
+      // 等宿主的模块映射稳定后再重新加载页面，避免 HMR 尚未结束时导入客户端插件失败。
+      window.setTimeout(() => window.location.reload(), 1500)
     } catch (error) {
       if (!alive.current) return
       setBusy(null)
