@@ -34,7 +34,7 @@ Only `dsh-auth-*` cookies are touched. The plugin makes no outbound network requ
 ### Plugin manager
 
 1. Open **Plugins** → **Installed**.
-2. Click **Add plugin**, search for `dsh-client-kit`, or choose a local directory.
+2. Click **Add plugin** and choose a local directory. If the package has been published to npm, you can also search for `dsh-client-kit`.
 3. A local install needs `package.json`, `cordis.patch.yml`, and the built `lib/` directory.
 
 ### CLI
