@@ -148,6 +148,35 @@ npm run typecheck   # 类型检查（源码 + 测试）
 npm run build       # 构建 lib/index.js 与 lib/client.js
 npm test            # Vitest
 npm run check       # typecheck + build + test
+npm run release     # 上面三步 + 把当前版本归档到 APP 目录
+```
+
+### 目录与构建产物
+
+源码仓库位于 `D:\AI\PROJECT\dsh-client-kit`，每个版本构建出的可安装文件归档到 `D:\AI\PROJECT\APP\dsh-client-kit\<版本号>\`：
+
+```text
+D:\AI\PROJECT\
+├── dsh-client-kit\                  源码仓库（profile 通过 link: 指向这里）
+└── APP\
+    └── dsh-client-kit\
+        ├── 2.1.2\                   该版本的完整可安装包
+        │   ├── lib\index.js
+        │   ├── lib\client.js
+        │   ├── package.json
+        │   ├── cordis.patch.yml
+        │   ├── release.json         版本、提交、构建时间
+        │   └── dsh-client-kit-2.1.2.tgz
+        └── ...
+```
+
+- `npm run release` 会先跑类型检查、构建和测试，通过后才复制产物；
+- 每个版本独立一个文件夹，发布新版本不会覆盖旧版本；
+- APP 根目录默认是仓库同级的 `APP`，可用环境变量 `DSH_APP_DIR` 覆盖；
+- 归档目录本身就是可安装的包，可以直接安装：
+
+```sh
+dsh plugin --profile desktop add "file:D:\AI\PROJECT\APP\dsh-client-kit\2.1.2"
 ```
 
 项目使用 TypeScript，源码按 Host / Client / Shared 分层：
@@ -176,6 +205,8 @@ tests/
 
 - `lib/index.js`：Host 入口（ESM，含类型声明）；
 - `lib/client.js`：客户端 bundle，以 `window.__ModuleLoader__.load` 包装，React 由 DSH 提供。
+
+`npm run release` 会把同一份构建产物连同 `package.json`、`cordis.patch.yml` 等一起归档到 `D:\AI\PROJECT\APP\dsh-client-kit\<版本号>`。
 
 日志位于 `~/.dsh/logs/client-kit.log`，超过 1 MB 自动轮转一次。
 

@@ -114,6 +114,35 @@ npm run typecheck
 npm run build
 npm test
 npm run check
+npm run release
+```
+
+### Layout and build output
+
+The repository lives in `D:\AI\PROJECT\dsh-client-kit`, and every released version is archived to `D:\AI\PROJECT\APP\dsh-client-kit\<version>\`:
+
+```text
+D:\AI\PROJECT\
+├── dsh-client-kit\                  source repository (linked into the profile)
+└── APP\
+    └── dsh-client-kit\
+        ├── 2.1.2\                   installable package for that version
+        │   ├── lib\index.js
+        │   ├── lib\client.js
+        │   ├── package.json
+        │   ├── cordis.patch.yml
+        │   ├── release.json         version, commit, build time
+        │   └── dsh-client-kit-2.1.2.tgz
+        └── ...
+```
+
+- `npm run release` runs typecheck, build, and tests, then copies the result into the APP directory;
+- each version gets its own folder, so new releases never overwrite old ones;
+- the APP root defaults to the `APP` folder next to the repository and can be overridden with `DSH_APP_DIR`;
+- the archived folder is a complete installable package:
+
+```sh
+dsh plugin --profile desktop add "file:D:\AI\PROJECT\APP\dsh-client-kit\2.1.2"
 ```
 
 The source is TypeScript, split into `src/host`, `src/client`, and `src/shared`. The build emits `lib/index.js` (host ESM with declarations) and `lib/client.js` (a `window.__ModuleLoader__.load` bundle). Logs are written to `~/.dsh/logs/client-kit.log` and rotate at 1 MB.

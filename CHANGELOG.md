@@ -1,5 +1,11 @@
 # 更新日志
 
+## 2.1.2
+
+- 源码仓库迁移到 `D:\AI\PROJECT\dsh-client-kit`；
+- 新增 `npm run release`：通过检查后把当前版本归档到 `D:\AI\PROJECT\APP\dsh-client-kit\<版本号>`，包含完整可安装文件和 `.tgz`；
+- 开发文档补充目录结构、产物归档位置和按版本安装的方式。
+
 ## 2.1.1
 
 - 修复偶发热重载后客户端启动失败（`web boot: 1 entry did not activate`）：
