@@ -71,6 +71,10 @@ export function restoreWriteHeadGuard(owner: object): void {
   if (state.guard === null || state.guard.owner !== owner) return
   if (http.ServerResponse.prototype.writeHead === state.guard.wrapper) {
     http.ServerResponse.prototype.writeHead = state.guard.original
+    state.guard = null
+    return
   }
-  state.guard = null
+  // 我们的包装被别的插件压在下面：这时强行把原函数写回去会破坏那一层链。
+  // 保留状态以便对方卸载后还能重试还原，绝不能在没还原成功时清空。
+  log('writeHead guard is shadowed by another wrapper; restore deferred')
 }

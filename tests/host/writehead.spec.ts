@@ -4,6 +4,8 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { restoreWriteHeadGuard } from '../../src/host/guard'
+import { runtime } from '../../src/host/runtime'
 
 let effects: Array<() => void> = []
 const originalWriteHead = http.ServerResponse.prototype.writeHead
@@ -108,5 +110,26 @@ describe('writeHead cookie guard', () => {
     res.writeHead(200, ['set-cookie', 'dsh-auth-new=2; Path=/'])
     const stale = cookiesOf(res).find((value) => value.startsWith('dsh-auth-old='))
     expect(stale !== undefined && stale.includes('; Secure')).toBe(true)
+  })
+
+  it('keeps guard state when another wrapper shadows ours', () => {
+    // 模拟第三方插件把它的包装压在我们的守卫之上：此时 restore 不能强行写回原函数，
+    // 也不能把状态清空（否则我们的包装永远没人能还原）。
+    const state = runtime()
+    const owner = state.guard?.owner
+    expect(owner).toBeDefined()
+    const ours = state.guard!.wrapper
+    const thirdParty = function (this: http.ServerResponse, ...args: unknown[]) {
+      return (ours as (...callArgs: unknown[]) => http.ServerResponse).apply(this, args)
+    } as typeof ours
+    http.ServerResponse.prototype.writeHead = thirdParty
+
+    restoreWriteHeadGuard(owner!)
+
+    expect(runtime().guard).not.toBeNull()
+    expect(http.ServerResponse.prototype.writeHead).toBe(thirdParty)
+
+    // 复原，交给 afterAll 的 effect 正常卸载。
+    http.ServerResponse.prototype.writeHead = ours
   })
 })

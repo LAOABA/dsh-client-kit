@@ -7,7 +7,9 @@
 - 修复数组形式的 `writeHead` 头里已有 `set-cookie` 时，过期 Cookie 会被重复下发的问题；补充对应回归测试；
 - 请求缺少 `Host` 头时不再尝试清理 Cookie，避免把所有 `dsh-auth-*` 误判为旧 Cookie（`src/host/cookies.ts`），并新增 `tests/host/cookies.spec.ts`；
 - CI 增加 Node 22 / 24 双版本矩阵，与 `engines` 声明保持一致；
-- `SECURITY.md` 补充无法使用私密漏洞报告时的联系渠道。
+- `SECURITY.md` 补充无法使用私密漏洞报告时的联系渠道；
+- `guard.ts`：writeHead 守卫被第三方包装压住时不再清空状态，保留以便事后还原（原实现会丢失还原能力）；新增回归测试；
+- 新增 `docs/architecture.md`：模块化改造方案（Cordis 原生子插件 + 薄客户端微内核，含资源预算与迁移计划）。
 
 ## 2.1.2
 
