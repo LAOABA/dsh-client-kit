@@ -65,7 +65,11 @@ export function staleCookieNames(req: IncomingMessage, minted: ReadonlySet<strin
   const raw = headerValue(req, 'cookie')
   if (typeof raw !== 'string' || !raw.includes(COOKIE_PREFIX)) return []
 
-  const current = authCookieName(requestAuthority(req))
+  // 没有 Host 时无法计算「当前」Cookie，贸然把所有 dsh-auth-* 当成旧 Cookie
+  // 会误删仍在使用的登录态，因此这里直接不清理。
+  const authority = requestAuthority(req)
+  if (authority === '') return []
+  const current = authCookieName(authority)
   const names: string[] = []
   const seen = new Set<string>()
   for (const segment of raw.split(';')) {

@@ -38,7 +38,12 @@ export function appendSetCookies(headers: unknown, values: string[], stored: unk
   const incoming = setCookieValues(headers)
   const merged = [...(incoming.length > 0 ? incoming : flatten(stored)), ...values]
   if (Array.isArray(headers)) {
-    return [...headers, 'set-cookie', merged] as OutgoingHttpHeader[]
+    // 数组形式下原有的 set-cookie 已经留在 headers 里，不能再追加一次，
+    // 否则同一 Set-Cookie 会被重复下发。只需要补上本次新增的过期 Cookie；
+    // 若数组本身没有 set-cookie，则连同 setHeader 存储的 Cookie 一起补上。
+    const extra = incoming.length > 0 ? values : [...flatten(stored), ...values]
+    if (extra.length === 0) return headers as OutgoingHttpHeader[]
+    return [...headers, 'set-cookie', extra] as OutgoingHttpHeader[]
   }
   const result: OutgoingHttpHeaders = {}
   if (headers !== null && typeof headers === 'object') {

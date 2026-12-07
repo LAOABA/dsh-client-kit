@@ -54,6 +54,15 @@ describe('writeHead cookie guard', () => {
     expect(cookies.some((value) => value.startsWith('dsh-auth-old=') && value.includes('Max-Age=0'))).toBe(true)
   })
 
+  it('does not duplicate an existing set-cookie in the array form', () => {
+    const res = response('dsh-auth-old=1')
+    res.writeHead(200, ['content-type', 'text/plain', 'set-cookie', 'dsh-auth-new=2; Path=/'])
+    const cookies = cookiesOf(res)
+    // 新 Cookie 必须只出现一次，过期 Cookie 也只追加一次。
+    expect(cookies.filter((value) => value.startsWith('dsh-auth-new=')).length).toBe(1)
+    expect(cookies.filter((value) => value.startsWith('dsh-auth-old=')).length).toBe(1)
+  })
+
   it('handles object headers with mixed case', () => {
     const res = response('dsh-auth-old=1')
     res.writeHead(200, { 'Content-Type': 'text/plain', 'Set-Cookie': 'dsh-auth-new=2; Path=/' })

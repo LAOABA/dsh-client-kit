@@ -1,5 +1,14 @@
 # 更新日志
 
+## 2.1.3
+
+当前架构的收尾版本，集中修复审计发现的问题：
+
+- 修复数组形式的 `writeHead` 头里已有 `set-cookie` 时，过期 Cookie 会被重复下发的问题；补充对应回归测试；
+- 请求缺少 `Host` 头时不再尝试清理 Cookie，避免把所有 `dsh-auth-*` 误判为旧 Cookie（`src/host/cookies.ts`），并新增 `tests/host/cookies.spec.ts`；
+- CI 增加 Node 22 / 24 双版本矩阵，与 `engines` 声明保持一致；
+- `SECURITY.md` 补充无法使用私密漏洞报告时的联系渠道。
+
 ## 2.1.2
 
 - 源码仓库迁移到 `D:\AI\PROJECT\dsh-client-kit`；

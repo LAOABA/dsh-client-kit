@@ -6,7 +6,7 @@
 
 <https://github.com/LAOABA/dsh-client-kit/security/advisories/new>
 
-如果无法使用该入口，请通过仓库主页列出的联系方式私下联系维护者，并附上：
+如果无法使用该入口，请在仓库的 [Issues](https://github.com/LAOABA/dsh-client-kit/issues) 里开一个不含敏感细节的 issue，说明「需要私下沟通安全报告」，维护者会另行提供联系方式。请勿在公开 issue 中泄露漏洞细节。报告时请附上：
 
 - 受影响的版本；
 - 复现步骤或最小示例；
