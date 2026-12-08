@@ -1,0 +1,17 @@
+{
+  "$comment": "构建产物的体积预算。scripts/size.mjs 读取 lib/ 产物，任意一项超限即 exit 1。单位：字节。",
+  "budgets": {
+    "host": {
+      "path": "lib/index.js",
+      "raw": 37000,
+      "gzip9": 12500,
+      "$baseline": "v1.0.0: raw=31137 gzip9=10691"
+    },
+    "client": {
+      "path": "lib/client.js",
+      "raw": 33500,
+      "gzip9": 9900,
+      "$baseline": "v1.0.0: raw=29732 gzip9=8672"
+    }
+  }
+}

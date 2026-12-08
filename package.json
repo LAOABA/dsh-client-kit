@@ -74,6 +74,7 @@
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run build && npm run test",
     "release": "npm run check && node scripts/release.mjs",
+    "size": "npm run build && node scripts/size.mjs",
     "prepack": "npm run build"
   },
   "peerDependencies": {
