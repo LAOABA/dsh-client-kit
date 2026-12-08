@@ -31,9 +31,17 @@ export interface RuntimeState {
 const RUNTIME_KEY = Symbol.for('dsh-client-kit.runtime')
 
 export function runtime(): RuntimeState {
-  const store = globalThis as typeof globalThis & { [RUNTIME_KEY]?: RuntimeState }
+  const store = globalThis as typeof globalThis & { [RUNTIME_KEY]?: Partial<RuntimeState> }
   const existing = store[RUNTIME_KEY]
-  if (existing !== undefined) return existing
+  if (existing !== undefined) {
+    // 复用 globalThis 上已有的 runtime 对象（HMR 或从旧版升级时可能是旧形状）。
+    // 必须补齐新增字段，否则旧对象缺少 modules 等字段会让新代码直接崩溃。
+    existing.settings ??= { ...DEFAULT_SETTINGS }
+    if (existing.guard === undefined) existing.guard = null
+    if (existing.server === undefined) existing.server = null
+    if (existing.modules === undefined) existing.modules = new Map()
+    return existing as RuntimeState
+  }
   const created: RuntimeState = {
     settings: { ...DEFAULT_SETTINGS },
     guard: null,

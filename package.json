@@ -1,6 +1,6 @@
 {
   "name": "dsh-client-kit",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "DeepSeek Harness 插件：清理旧端口 dsh-auth Cookie、提高请求头上限、热重载与重启，并管理标签页和侧栏入口。",
   "type": "module",
   "main": "lib/index.js",

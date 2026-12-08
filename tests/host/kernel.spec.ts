@@ -70,6 +70,19 @@ describe('host kernel', () => {
     expect(boot.activeCount()).toBe(0)
   })
 
+  it('heals a stale runtime object missing new fields (upgrade from 1.x)', () => {
+    // 1.x 留在 globalThis 上的 runtime 对象没有 modules 字段；复用后不能让新代码崩溃。
+    const key = Symbol.for('dsh-client-kit.runtime')
+    ;(globalThis as Record<symbol, unknown>)[key] = {
+      settings: { autoClean: true, pluginsTab: true, sidebarEntry: false },
+      guard: null,
+      server: null,
+    }
+    expect(() => bootHost({ modules: [moduleOf('a')] })).not.toThrow()
+    expect(runtime().modules.get('a')).toBe('active')
+    delete (globalThis as Record<symbol, unknown>)[key]
+  })
+
   it('registers declarative routes onto the web server on mount', () => {
     const routes = new Map<string, RouteHandler>()
     const webServer: WebServerLike = {
