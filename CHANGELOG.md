@@ -1,5 +1,28 @@
 # 更新日志
 
+## 2.0.0
+
+模块化重构。功能与对外契约（5 条路由、设置文件形状、slot 名/顺序、Cookie 前缀）完全不变，仅内部架构重写。
+
+### 架构
+
+- 引入唯一模块契约 `src/shared/module.ts`（`DshClientKitModule` + `ModuleScope`，纯类型 0 运行时）；
+- host 微内核（`src/host/kernel/{boot,scope,pipeline}.ts`）：激活/状态机/逆序释放、统一路由前缀+鉴权+405/500、重复 id/路由拒绝、失败隔离；
+- 现有功能拆为独立模块：`bootstrap`/`cookie-guard`/`header-limit`/`status`/`settings`/`hot-reload`/`restart`；
+- 客户端微内核 + `status-panel`/`sidebar-entry` 两个 UI 模块；
+- `registry.ts` 成为唯一「加功能加一行」的数据文件；`index.ts` 收敛为组合根；删除 `routes.ts`；
+- 身份/线协议常量集中在 `src/shared/identity.ts`。
+
+### 新增功能接入方式
+
+新功能 = 在 `src/host/modules/<id>/`（或 `client/modules/<id>/`）新建目录导出 `DshClientKitModule`，然后在 `registry.ts` 加一行。无需改动其它功能的代码，也不需要改 `index.ts`、`shared/types.ts`。
+
+### 质量
+
+- 体积预算门禁（`scripts/size.mjs` + `size-budget.json`，CI 独立 job）；
+- 冻结契约测试 `tests/contract/frozen.spec.ts` + 模块隔离测试 `tests/host/module-isolation.spec.ts`；
+- 54 项测试全绿；模块化内核开销使 host 体积 31.1KB→39.7KB（gzip9 10.7→13.6KB）。
+
 ## 1.0.1
 
 安装体验改进：从 GitHub 源安装不再需要构建，也不再弹出脚本授权。
