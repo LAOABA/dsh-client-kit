@@ -45,7 +45,11 @@ export interface SlotDecl {
   key?: string
   order?: number
   label?: string
+  /** 宿主声明该 slot 存在后才注册（对应 ctx.slots.inject）。缺省立即注册。 */
+  inject?: string
   enabled?(settings: Readonly<Record<string, boolean>>): boolean
+  /** 该条目因设置关闭被注销时调用（如关闭面板前先 selectPanel(null)）。 */
+  onDisable?(): void
   render(owner?: Record<string, unknown>): ReactNode
 }
 
