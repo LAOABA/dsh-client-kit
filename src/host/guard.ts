@@ -16,12 +16,12 @@ const MAX_LOGGED_NAMES = 3
  *
  * 这样无需访问 Electron 的 Cookie 存储，也能让网络栈真正删除旧 Cookie。
  */
-export function installWriteHeadGuard(owner: object): void {
+export function installWriteHeadGuard(owner: object): () => void {
   const state = runtime()
   if (state.guard !== null) {
     // HMR 后新模块接管旧守卫，避免旧模块的清理逻辑还原仍在使用的守卫。
     state.guard.owner = owner
-    return
+    return () => restoreWriteHeadGuard(owner)
   }
 
   const original = http.ServerResponse.prototype.writeHead
@@ -63,6 +63,7 @@ export function installWriteHeadGuard(owner: object): void {
 
   http.ServerResponse.prototype.writeHead = wrapper
   state.guard = { original, wrapper, owner }
+  return () => restoreWriteHeadGuard(owner)
 }
 
 /** 只有当前模块仍是守卫主人时才还原；HMR 后由新模块继续持有。 */

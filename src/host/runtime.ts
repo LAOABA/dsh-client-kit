@@ -13,10 +13,14 @@ export interface ServerState {
   owner: object
 }
 
+export type ModuleRuntimeState = 'pending' | 'active' | 'disabled' | 'failed' | 'disposed'
+
 export interface RuntimeState {
   settings: Settings
   guard: GuardState | null
   server: ServerState | null
+  /** 模块 id -> 运行状态（供启动测试断言默认激活模块数）。 */
+  modules: Map<string, ModuleRuntimeState>
 }
 
 /**
@@ -34,6 +38,7 @@ export function runtime(): RuntimeState {
     settings: { ...DEFAULT_SETTINGS },
     guard: null,
     server: null,
+    modules: new Map(),
   }
   store[RUNTIME_KEY] = created
   return created

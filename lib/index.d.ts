@@ -25,5 +25,6 @@ interface PluginContextLike {
 }
 export declare const name = "client-kit";
 export declare const inject: string[];
+/** host 组合根：只创建内核、注册模块、挂卸载兜底；模块增删改 registry.ts。 */
 export declare function apply(ctx: PluginContextLike): void;
 export {};
