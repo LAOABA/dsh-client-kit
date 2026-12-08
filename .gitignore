@@ -2,7 +2,7 @@
 node_modules/
 
 # Build output
-lib/
+# lib/ 需要提交：插件直接从 GitHub 安装时使用仓库内的构建产物，避免安装时触发构建脚本。
 dist/
 build/
 coverage/
