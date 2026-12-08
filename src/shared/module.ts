@@ -61,9 +61,10 @@ export type CapabilityName = 'webServer' | 'hmr' | 'layout' | 'restart'
 
 export interface DshClientKitModule {
   readonly id: ModuleId
-  readonly version: number
-  readonly title: string
-  readonly side: 'host' | 'client' | 'both'
+  /** 诊断信息，可选；缺省由内核补默认值。 */
+  readonly version?: number
+  readonly title?: string
+  readonly side?: 'host' | 'client' | 'both'
   readonly resource?: ResourceDecl
   /** 缺省 true；新可选模块用 false = 未启用前零注册。 */
   readonly enabledByDefault?: boolean
@@ -76,6 +77,8 @@ export interface DshClientKitModule {
   // —— host 侧 ——
   readonly routes?: readonly RouteDecl[]
   setup?(scope: ModuleScope): Disposer | void
+  /** webServer 就绪后调用（注册路由 / 调整 maxHeaderSize 等依赖 webServer 的副作用）。 */
+  mount?(webServer: unknown, scope: ModuleScope): Disposer | void
 
   // —— client 侧 ——
   readonly slots?: readonly SlotDecl[]

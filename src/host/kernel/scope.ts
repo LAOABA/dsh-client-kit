@@ -3,8 +3,9 @@ import { errorMessage, log } from '../log'
 import { runtime } from '../runtime'
 
 export interface HostScopeServices {
-  route(decl: RouteDecl): Disposer
+  route(decl: RouteDecl, scope: ModuleScope): Disposer
   patch(name: 'http.writeHead' | 'server.maxHeaderSize', install: () => Disposer): Disposer
+  status(field: string, read: () => unknown): Disposer
 }
 
 export interface HostScopeOptions {
@@ -48,7 +49,7 @@ export function createHostScope(o: HostScopeOptions): HostScope {
     }
   }
 
-  return {
+  const scope: HostScope = {
     id: o.id,
     generation: o.generation,
     get failed() {
@@ -70,8 +71,8 @@ export function createHostScope(o: HostScopeOptions): HostScope {
       })
     },
     patch: (name, install) => push(`patch:${name}`, o.services.patch(name, install)),
-    route: (decl) => push(`route:${decl.method} ${decl.path}`, o.services.route(decl)),
-    status: () => () => {},
+    route: (decl) => push(`route:${decl.method} ${decl.path}`, o.services.route(decl, scope)),
+    status: (field, read) => push(`status:${field}`, o.services.status(field, read)),
     slot: () => () => {},
     section: () => () => {},
     effect(setup, label) {
@@ -92,4 +93,5 @@ export function createHostScope(o: HostScopeOptions): HostScope {
       provided.clear()
     },
   }
+  return scope
 }
