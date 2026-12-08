@@ -1,5 +1,16 @@
 # 更新日志
 
+## 2.0.1
+
+修复从 1.x 热更新/升级到 2.0 后所有按钮 405 的问题。
+
+- 根因：`globalThis` 上的 `runtime()` 运行时对象是 1.x 的旧形状（缺少 `modules` 字段）；
+  2.0 复用该对象时 `modules.clear()` 抛错，导致插件初始化失败、一条路由都没注册，
+  所有请求落到前端 SPA 兜底 resource 返回 405。
+- 修复：`runtime()` 复用已存在对象时补齐 `settings/guard/server/modules` 缺失字段。
+- 新增 `tests/host/kernel.spec.ts` 回归用例（模拟 1.x 遗留 runtime 对象）。
+- 版本 2.0.0 -> 2.0.1。
+
 ## 2.0.0
 
 模块化重构。功能与对外契约（5 条路由、设置文件形状、slot 名/顺序、Cookie 前缀）完全不变，仅内部架构重写。
