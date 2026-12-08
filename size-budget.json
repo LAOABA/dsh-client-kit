@@ -1,0 +1,17 @@
+{
+  "$comment": "构建产物体积预算。scripts/size.mjs 读 lib/ 产物，任意一项超限即 exit 1。单位：字节。预算基于模块化重构后的实测值 + 约 5% 余量。",
+  "budgets": {
+    "host": {
+      "path": "lib/index.js",
+      "raw": 41500,
+      "gzip9": 14300,
+      "$baseline": "v1.0.0 单体: raw=31137 gzip9=10691；v2.0.0 模块化实测: raw≈39711 gzip9≈13588（内核开销）"
+    },
+    "client": {
+      "path": "lib/client.js",
+      "raw": 33500,
+      "gzip9": 9900,
+      "$baseline": "v1.0.0: raw=29732 gzip9=8672"
+    }
+  }
+}

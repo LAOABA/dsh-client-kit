@@ -1,12 +1,28 @@
-# 模块化改造方案（v2.2.0）
+# 模块化架构（v2.0.0 已落地）
 
-> 基于 v2.1.3 代码库的一次完整调研（9 个并行 agent：GitHub 先例、耦合分析、3 套独立设计、评审综合）。
-> 目标：把现有 7 项功能拆成可插拔模块，**新功能只新增文件、不改已有代码**，同时**资源占用强量化**。
-> 本方案只改内部结构，**不改变任何对外契约**。
+> 本文档最初是一份基于 v1.0（内部 2.1.3）的调研方案（9 个并行 agent：GitHub 先例、耦合分析、3 套独立设计、评审综合）。
+> **v2.0.0 已按此方案完成重构。** 下面 §0–§3 描述现状；§4 起保留原始设计与迁移记录供参考。
+> 目标始终是：新功能只新增文件、不改已有代码，资源占用强量化，对外契约完全不变。
 
 ---
 
 ## 0. 结论速览
+
+**已采用 Design 2：Cordis 原生子插件（Host）+ 薄微内核（Client）**，评审 9/10。
+
+**落地现状（v2.0.0）：**
+
+- host 微内核 `src/host/kernel/{boot,scope,pipeline}.ts`；模块 `bootstrap`/`cookie-guard`/`header-limit`/`status`/`settings`/`hot-reload`/`restart`。
+- 客户端微内核 `src/client/kernel/boot.ts`；模块 `status-panel`/`sidebar-entry`。
+- `registry.ts` 是唯一的「加功能加一行」数据文件；`index.ts` 是 7 行的组合根。
+- 新增模块：`src/host/modules/<id>/index.ts`（客户端同理）导出 `DshClientKitModule`，registry 加一行即可，零改动其它功能。
+- 体积门禁：host ≤41,500B raw / ≤14,300B gzip9，client ≤33,500B / ≤9,900B（`npm run size`，CI size job）。
+- 测试：54 项，含 `tests/contract/frozen.spec.ts`（冻结对外契约）与 `tests/host/module-isolation.spec.ts`（HMR 不重复、失败隔离、精确卸载）。
+- **Phase 6/7 的运行期模块开关（modules-manager / `enabledByDefault` UI）未纳入 2.0.0**：它会引入 `/modules` 路由与会话级启用状态，触碰冻结契约，作为后续独立功能在 2.x 增加；`module.ts` 已预留 `enabledByDefault` 字段。
+
+---
+
+## 0.1 原始评审结论
 
 **采用 Design 2：Cordis 原生子插件（Host）+ 薄微内核（Client）**，评审 9/10。
 
